@@ -142,14 +142,15 @@ class BellEvent(Event):
   def __init__(self, bell):
     self.bell = bell
 
-  def bell_has_dings_since(self, time_since):
+  def _has_dings_since(self, time_since):
 
     bell = self.bell
 
     time_now = datetime.now(timezone.utc)
     #pprint(ring.session['profile'])
     bell.update()
-    history = [e for e in bell.history() if e['kind'] != 'motion']
+    #history = [e for e in bell.history() if e['kind'] != 'motion']
+    history = [e for e in bell.history()]
     hi = [(e['kind'], e['created_at'], str(e['created_at']), time_now - e['created_at']) for e in history]
     hi2 = [(kind, at, age.total_seconds(), age.total_seconds()/60) for (kind, at, _, age) in hi]
     logger.debug(hi2)
@@ -159,10 +160,14 @@ class BellEvent(Event):
     most_recent_ding_age_seconds = hi2[0][2] if len(hi2) > 0 else None
     logger.debug(recent_dings)
 
+    #import pdb; pdb.set_trace()
+    pprint(hi2[0])
+
+
     return recent_dings, len(recent_dings) > 0, most_recent_ding_age_seconds
 
   def has_event_happened():
-    return self.bell_has_dings_since(time_since)
+    return self._has_dings_since(time_since)
 
 
 def start_checking(bell_event, check_interval_in_seconds):
@@ -170,7 +175,7 @@ def start_checking(bell_event, check_interval_in_seconds):
   while True:
     time_now = datetime.now(timezone.utc)
     time_since = time_now - check_interval
-    recent_dings, has_recent_dings, most_recent_ding_age_seconds = bell_event.bell_has_dings_since(time_since)
+    recent_dings, has_recent_dings, most_recent_ding_age_seconds = bell_event._has_dings_since(time_since)
     #import pdb; pdb.set_trace()
     logger.info('has_recent_dings: %s, most_recent_ding_age_seconds: %s', has_recent_dings, most_recent_ding_age_seconds)
 
@@ -193,6 +198,8 @@ def main():
   devices = ring.devices()
   bell = [d for d in devices['doorbots'] if d.name == args.device][0]
   bell_event = BellEvent(bell)
+
+  import pdb; pdb.set_trace()
 
   start_checking(bell_event, CHECK_INTERVAL_IN_SECONDS)
 
